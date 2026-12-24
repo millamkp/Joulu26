@@ -7,8 +7,8 @@
   <style>
     :root {
       --bg: #132a24;
-      --envelope: #b8292f;
-      --envelope-dark: #8e1d22;
+      --envelope: #5b90eb;
+      --envelope-dark: #6dc9e2;
       --paper: #fffdf8;
       --gold: #d4af37;
       --ink: #222;
@@ -21,17 +21,169 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: radial-gradient(circle at top, #1f463c, var(--bg));
+      background:
+        linear-gradient(rgba(10, 22, 19, 0.45), rgba(10, 22, 19, 0.62)),
+        url("Santa4.jpg") center / cover no-repeat fixed;
       font-family: system-ui, -apple-system, sans-serif;
       padding: 24px;
+      overflow-x: hidden;
     }
 
-    .scene {
-      width: min(92vw, 420px);
+    /* Lumisade koko ruudun yli, ei estä klikkauksia */
+    #snow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    body:has(.envelope-btn.is-open) #snow {
+      opacity: 0.7;
+      transition: opacity 0.4s ease;
+    }
+
+    /* Vaihe 1: Auto + postilaatikko */
+    .delivery-stage {
+      position: relative;
+      z-index: 2;
+      width: min(94vw, 560px);
+      min-height: 290px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
+      justify-content: flex-end;
+      padding-bottom: 24px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .delivery-stage.is-hidden {
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .road {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      border-bottom: 4px solid rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+    }
+
+    .mailbox-btn {
+      position: absolute;
+      right: 12%;
+      bottom: 0;
+      width: 86px;
+      height: 118px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      transform-origin: bottom center;
+    }
+
+    .mailbox-btn.is-ready {
+      animation: mailbox-bounce 1.4s ease-in-out infinite;
+    }
+
+    .mailbox-flag {
+      transform-box: view-box;
+      transform-origin: 73.25px 52px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mailbox-btn.has-mail .mailbox-flag {
+      transform: rotate(-72deg);
+    }
+
+    .delivered-letter {
+      position: absolute;
+      right: calc(12% + 26px);
+      bottom: 62px;
+      width: 34px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--paper);
+      border: 2px solid var(--envelope);
+      opacity: 0;
+      transform: translateY(14px) scale(0.7);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .delivered-letter.is-visible {
+      opacity: 1;
+      transform: translateY(-10px) scale(1);
+    }
+
+    .car {
+      position: absolute;
+      left: -170px;
+      bottom: 2px;
+      width: 152px;
+      height: 84px;
+      animation: car-deliver 6s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+    }
+
+    @keyframes car-deliver {
+      0% {
+        left: -170px;
+      }
+      32% {
+        left: calc(88% - 235px);
+      }
+      56% {
+        left: calc(88% - 235px);
+      }
+      100% {
+        left: calc(100% + 180px);
+      }
+    }
+
+    @keyframes mailbox-bounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-5px) rotate(-2deg); }
+      50% { transform: translateY(0) rotate(2deg); }
+      75% { transform: translateY(-3px) rotate(-1deg); }
+    }
+
+    .delivery-hint {
+      margin: 18px 0 0;
+      color: #e8f1ee;
+      font-size: 0.98rem;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Vaihe 2: Nykyinen kirjekuori ja kortti */
+    .scene {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 420px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .scene.is-active {
+      display: flex;
+      animation: scene-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes scene-enter {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
     .envelope-btn {
@@ -49,10 +201,9 @@
       position: relative;
       width: 100%;
       height: 100%;
-      background: var(--envelope);
+      background: var(--envelope-dark);
       border-radius: 12px;
       box-shadow: 0 22px 45px rgba(0, 0, 0, 0.35);
-      overflow: visible;
     }
 
     /* Kirjekuoren etuläpät */
@@ -60,10 +211,20 @@
       content: "";
       position: absolute;
       inset: 0;
-      background:
-        linear-gradient(135deg, transparent 50%, var(--envelope-dark) 50%) left / 50% 100% no-repeat,
-        linear-gradient(225deg, transparent 50%, #9f2228 50%) right / 50% 100% no-repeat;
-      border-radius: 12px;
+      clip-path: polygon(0 0, 50% 52%, 0 100%);
+      background: #6dccf2;
+      border-radius: 12px 0 0 12px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .envelope::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(100% 0, 50% 52%, 100% 100%);
+      background: #6dccf2;
+      border-radius: 0 12px 12px 0;
       z-index: 3;
       pointer-events: none;
     }
@@ -72,7 +233,7 @@
       position: absolute;
       inset: 0;
       clip-path: polygon(0 100%, 50% 46%, 100% 100%);
-      background: #c9343b;
+      background: #64b9dd;
       border-radius: 0 0 12px 12px;
       z-index: 4;
       pointer-events: none;
@@ -86,7 +247,7 @@
       width: 100%;
       height: 58%;
       clip-path: polygon(0 0, 100% 0, 50% 100%);
-      background: #a42329;
+      background: #6ecfde;
       border-top-left-radius: 12px;
       border-top-right-radius: 12px;
       transform-origin: top center;
@@ -116,19 +277,26 @@
     /* Joulukortti kuoren sisällä */
     .card {
       position: absolute;
-      left: 5%;
-      right: 5%;
-      bottom: 6%;
-      height: 88%;
+      left: 50%;
+      top: 50%;
+      width: 90%;
+      height: 86%;
       background: var(--paper);
       border-radius: 10px;
-      padding: 14px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      padding: 12px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
       display: flex;
       flex-direction: column;
       gap: 10px;
       z-index: 2;
-      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, -50%) scale(0.92);
+      transition:
+        opacity 0.25s ease,
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+        height 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+        width 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
     }
 
     .card img {
@@ -168,30 +336,69 @@
     }
 
     .envelope-btn.is-open .card {
-      transform: translateY(-48%) scale(1.06);
-      height: 138%;
+      opacity: 1;
+      visibility: visible;
       z-index: 7;
+      width: 96%;
+      height: 122%;
+      transform: translate(-50%, -50%) scale(1);
     }
 
     .hint {
       color: #e8f1ee;
       font-size: 0.95rem;
-      margin: 0;
+      margin: 28px 0 0;
       text-align: center;
     }
   </style>
 </head>
 <body>
-  <main class="scene">
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <section class="delivery-stage" id="deliveryStage" aria-label="Postin saapuminen">
+    <div class="road">
+      <div class="delivered-letter" id="deliveredLetter" aria-hidden="true"></div>
+
+      <button class="mailbox-btn" id="mailboxBtn" type="button" aria-label="Ota kirje postilaatikosta">
+        <svg viewBox="0 0 92 122" width="92" height="122" aria-hidden="true">
+          <rect x="39" y="58" width="12" height="62" rx="3" fill="#5c3a21" />
+          <path d="M12 24 C12 18, 17 14, 23 14 L68 14 C74 14, 78 18, 78 24 L78 58 L12 58 Z" fill="#b8292f" />
+          <rect x="12" y="18" width="10" height="40" rx="2" fill="#b8292f" />
+          <g class="mailbox-flag">
+            <rect x="71" y="25" width="4.5" height="27" rx="2" fill="#d4af37" />
+            <rect x="75.5" y="25" width="11" height="9.5" rx="1.5" fill="#f5c542" />
+          </g>
+        </svg>
+      </button>
+
+      <div class="car" aria-hidden="true">
+        <svg viewBox="0 0 152 76" width="152" height="76">
+          <rect x="10" y="24" width="122" height="34" rx="10" fill="#f4a261" />
+          <path d="M22 25 L38 -2 L98 -2 L116 25 Z" fill="#fffdf8" />
+          <rect x="42" y="6" width="24" height="14" rx="2" fill="#6dc9e2" />
+          <rect x="72" y="6" width="28" height="14" rx="2" fill="#6dc9e2" />
+          <rect x="124" y="30" width="14" height="10" rx="2" fill="#fff3b0" />
+          <circle cx="38" cy="60" r="12" fill="#222" />
+          <circle cx="38" cy="60" r="5" fill="#d1d5db" />
+          <circle cx="114" cy="60" r="12" fill="#222" />
+          <circle cx="114" cy="60" r="5" fill="#d1d5db" />
+        </svg>
+      </div>
+    </div>
+    <p class="delivery-hint" id="deliveryHint">Postiauto tuo kirjettä...</p>
+  </section>
+
+  <main class="scene" id="cardScene">
     <button class="envelope-btn" id="envelopeBtn" type="button" aria-label="Avaa joulukortti">
       <div class="envelope">
         <div class="flap"></div>
         <div class="seal">AVAA</div>
         <div class="card">
-          <img src="kuva.jpg" alt="Oma joulukuvani" />
+          <img src="Perhe.jpg" alt="Oma joulukuvani" />
           <div class="card-text">
             <h1>Hyvää joulua!</h1>
             <p>Lämpimät jouluterveiset ja onnellista uutta vuotta.</p>
+            <p>Toivoo: Milla, Iiris, Oliver, Katja ja Vellu</p>
           </div>
         </div>
         <div class="envelope-bottom"></div>
@@ -201,6 +408,34 @@
   </main>
 
   <script>
+    const deliveryStage = document.getElementById("deliveryStage");
+    const mailboxBtn = document.getElementById("mailboxBtn");
+    const deliveredLetter = document.getElementById("deliveredLetter");
+    const deliveryHint = document.getElementById("deliveryHint");
+    const cardScene = document.getElementById("cardScene");
+
+    let mailReady = false;
+
+    setTimeout(() => {
+      deliveredLetter.classList.add("is-visible");
+      mailboxBtn.classList.add("has-mail", "is-ready");
+      deliveryHint.textContent = "Kirje saapui! Paina postilaatikkoa ottaaksesi sen";
+      mailReady = true;
+    }, 2800);
+
+    function openEnvelopeScene() {
+      deliveryStage.classList.add("is-hidden");
+      setTimeout(() => {
+        deliveryStage.style.display = "none";
+        cardScene.classList.add("is-active");
+      }, 320);
+    }
+
+    mailboxBtn.addEventListener("click", () => {
+      if (!mailReady) return;
+      openEnvelopeScene();
+    });
+
     const btn = document.getElementById("envelopeBtn");
     const hint = document.getElementById("hint");
 
@@ -210,6 +445,55 @@
         ? "Paina uudelleen sulkeaksesi"
         : "Paina kirjekuorta avataksesi kortin";
     });
+
+    // Kevyt lumisade
+    const canvas = document.getElementById("snow");
+    const ctx = canvas ? canvas.getContext("2d") : null;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let flakes = [];
+
+    function resizeSnow() {
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const count = Math.min(70, Math.max(25, Math.floor(canvas.width / 22)));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.2 + Math.random() * 2.6,
+        speedY: 0.45 + Math.random() * 0.95,
+        drift: (Math.random() - 0.5) * 0.45,
+        alpha: 0.35 + Math.random() * 0.5
+      }));
+    }
+
+    function drawSnow() {
+      if (!canvas || !ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        ctx.fill();
+
+        if (!reduceMotion) {
+          f.y += f.speedY;
+          f.x += f.drift + Math.sin(f.y * 0.015) * 0.2;
+          if (f.y > canvas.height + 10) {
+            f.y = -10;
+            f.x = Math.random() * canvas.width;
+          }
+          if (f.x > canvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = canvas.width + 10;
+        }
+      }
+      requestAnimationFrame(drawSnow);
+    }
+
+    window.addEventListener("resize", resizeSnow);
+    resizeSnow();
+    drawSnow();
   </script>
 </body>
 </html>
